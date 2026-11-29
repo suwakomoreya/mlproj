@@ -10,3 +10,5 @@ nlohman json data parsing
 
 ## predicting
 average kw consumption of a household in the next hour using ucis data
+
+-- log

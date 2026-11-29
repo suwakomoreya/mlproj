@@ -30,3 +30,25 @@ cyclical random forest
 MAE: 0.38422859919752245
 RMSE: 0.5503595554681906
 R2: 0.619702950676817
+
+
+okay i first started through preprocessing. from memory, this is where i imported the uciml database to pull all the data from 06-10(?) electricity data. im not exactly sure WHERE the data is based but i know that it's electricity data. this didnt take tooo long to get up working but it took a lot of googling cause im not familiar w python.
+after that i had to inspect the data to see where things could be missing or weird. ofcourse this wasnt the best way tosee where data can be strange so i had it visualized with matplotlib. doing this was great because i could
+see where data would gather near or cluster at. furthermore, i could see where inaccuracies were very likely to accumulate at (4kw...)
+i needed to train my model first of all on this data but only after setting missing values as a NaN.
+this was good because nan acted as a null number in a way. i could train my model after this.
+i trained my model with a mix of linear regression and decision trees. the first run provided okay results but it was obvious my model needed tuningh
+and so, i got to work on tuning. i created a hyperparemter tuning script where it would go through some provided hyperparameters and decide what was the best configuration.
+ive never really done this before but i realized why cpu was so important for ml. i mean my usage shot up HIIIGH going through like 45k decisions.
+it was for sure a experience. after this i went straight to model evaluation to see how well my model fared and it needed any more playing around with.
+obviously it needed more work but i needed something that was viable enough to be used and calculate competent data 
+something i hadnt considered until i was scrolling on tiktok was cyclic experimenting. my datraset works around electricity and a feature i need to consider are
+hours, days, and months. these values loop around. for example, hour 23 and hour 0 are two differfent days but really theyre only a hour apart. 
+sunday and saturday are a week apart but theyre only a day apart. january and december are a year apart but are also only a month apart. 
+to fix this, i had sin and cos versions of these datas. using cyclic helped a lot with training my model to be more accurate for sure.
+from here, my data shouldve been done and well. my model is out, my features are saved as a csv. data is saved as a csv. the only thing left was to integrate this into
+an api to interact with. anyways now i need to create a frontend that interacts wm y backend. im just using raylibs rn for shits because its the only thing iknow rn. ill move it to qt later i swear LOL
+having so many issues right now with my client. idk why. i think its my c++ configuration. i really wish hackatime logged hours for this part tho
+my client for cpp isnt interacting with my api and i cant figure out why. the port and evreythingh seems right
+okay i got it to work. i ended up using postfields to pass raw data in a http post. idk why but i had issues regarding requests or something. it was just a shit load of stack ov
+i created a debug portion for my api tho jusdt as a small test. anyways my api works now sooo #amazingnewsforme!!

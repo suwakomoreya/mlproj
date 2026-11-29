@@ -1,5 +1,5 @@
-from fastapi import FastAPI
-from pydantic import BaseModel
+from fastapi import FastAPI, Request
+from pydantic import BaseModel, Field
 import pandas as pd
 import joblib
 #api will be using the 1st elec model as of rn but i wanna update this later (model loss is dogshit lol )
@@ -14,14 +14,11 @@ features = artifact["features"]
 
 #define of incoming data structure
 class electricityinput(BaseModel):
-    current_power: float
-    previous_hour_power: float
+    hourly_readings: list[float] = Field(min_length=24,max_length=24)
     same_hour_yesterday: float
-    rolling_mean_24h: float
-
-    hour:int
-    day_of_week:int
-    month:int
+    hour: int = Field(ge=0,le=23)
+    day_of_week: int = Field(ge=0,le=6)
+    month: int = Field(ge=1,le=12)
 
 #health check endpoint
 @app.get("/")
@@ -35,8 +32,17 @@ def home():
 @app.post("/predict")
 
 def predict(data: electricityinput):
-    #convert data to a dict
-    input_data = data.model_dump()
+    readings = data.hourly_readings
+    #feature engineer
+    input_data = {
+        "current_power": readings[-1],
+        "previous_hour_power": readings[-2],
+        "same_hour_yesterday": data.same_hour_yesterday,
+        "rolling_mean_24h": sum(readings)/ len(readings),
+        "hour": data.hour,
+        "day_of_week": data.day_of_week,
+        "month": data.month
+    }
     #create df w correctfeature oredering
     input_df = pd.DataFrame([input_data],columns=features)
     #gen prediction
@@ -45,4 +51,12 @@ def predict(data: electricityinput):
     return{
         "predicted_consumption": round(float(prediction),4),
         "unit": "kw"
+    }
+
+@app.post("/debug")
+async def debug(request: Request):
+    body = await request.body()
+    print("Raw body:", body.decode("utf-8"))
+    return{
+        "received ": body.decode("utf-8")
     }
