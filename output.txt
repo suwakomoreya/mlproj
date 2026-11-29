@@ -13,3 +13,20 @@ mae: 0.3412977269669601
 rmse: 0.49125302157032524
 r2: 0.5653247823267111
 -4kw has higher mae, model is struggling w high consumption periods :(
+low consumption overstimated
+high consumption underestimated
+high consumption observations are relatively uncommon
+
+
+
+original random forest
+----
+MAE: 0.3802592739207139
+RMSE: 0.5506403938185346
+R2: 0.6193147344844843
+
+cyclical random forest
+----
+MAE: 0.38422859919752245
+RMSE: 0.5503595554681906
+R2: 0.619702950676817
