@@ -24,8 +24,16 @@ model.fit(X_train,y_train)
 # gen predict
 predictions = model.predict(X_test)
 
-#
-#calc 
+#analyze errors by consumption level
+results = pd.DataFrame({"actual": y_test,"predicted": predictions})
+results["absolute_error"]= (results["actual"]-results["predicted"]).abs()
+results["residual"] = (results["actual"]-results["predicted"])
+#divide observ into consumption ranges
+results["consumption_range"] = pd.cut(results["actual"],bins=[0,0.5,1,2,3,4,float("inf")],labels=["0-0.5 kW","0.5-1 kW","1-2 kW","2-3 kw","3-4 kW","4+ kW"],include_lowest=True)
+#calc performance withhin eadch range
+analysis = results.groupby("consumption_range",observed=False).agg(observations=("actual","count"),MAE=("absolute_error","mean"),average_residual=("residual","mean"))
+print("\nerror analysis by consumption level")
+print(analysis)
 residuals = y_test-predictions
 #graph1 actual vs predicted
 plt.figure(figsize=(8,6))

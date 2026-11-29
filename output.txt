@@ -1,0 +1,15 @@
+(.venv) PS C:\Users\CFWAV\mlproj> python src/evalmodel.py
+
+error analysis by consumption level
+                   observations       MAE  average_residual
+consumption_range                                          
+0-0.5 kW                   2550  0.220859         -0.212604
+0.5-1 kW                   1359  0.366582         -0.199281
+1-2 kW                     2123  0.341042          0.043808
+2-3 kw                      612  0.607571          0.482463
+3-4 kW                      100  1.220505          1.205211
+4+ kW                        12  2.209756          2.209756
+mae: 0.3412977269669601
+rmse: 0.49125302157032524
+r2: 0.5653247823267111
+-4kw has higher mae, model is struggling w high consumption periods :(
