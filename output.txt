@@ -52,3 +52,4 @@ having so many issues right now with my client. idk why. i think its my c++ conf
 my client for cpp isnt interacting with my api and i cant figure out why. the port and evreythingh seems right
 okay i got it to work. i ended up using postfields to pass raw data in a http post. idk why but i had issues regarding requests or something. it was just a shit load of stack ov
 i created a debug portion for my api tho jusdt as a small test. anyways my api works now sooo #amazingnewsforme!!
+gonna start working on a frontend w raylibs 

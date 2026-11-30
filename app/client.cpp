@@ -42,24 +42,34 @@ int main(){
     struct curl_slist* headers = nullptr;
     headers = curl_slist_append(headers,"Content-Type: application/json");
     headers = curl_slist_append(headers, "Expect,");
-    curl_easy_setopt(curl,CURLOPT_POSTFIELDS,requestBody.c_str());
+
+    curl_easy_setopt(curl, CURLOPT_POSTFIELDS, requestBody.c_str());
     curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, static_cast<long>(requestBody.size()));
-    curl_easy_setopt(curl, CURLOPT_URL,"http://127.0.0.1:8000/predict");
-    curl_easy_setopt(curl,CURLOPT_POST, 1L);
+
+    curl_easy_setopt(curl, CURLOPT_URL, "http://127.0.0.1:8000/predict");
+
+    curl_easy_setopt(curl, CURLOPT_POST, 1L);
     curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteCallback);
-    curl_easy_setopt(curl, CURLOPT_WRITEDATA ,&response);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response);
+    
+
+
     // sending a reques
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 5L);
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);
     curl_easy_setopt(curl, CURLOPT_VERBOSE, 1L);
+
     std::cout << "sending requueest \n" << std::flush;
+
     curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
     curl_easy_setopt(curl, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
     curl_easy_setopt(curl, CURLOPT_EXPECT_100_TIMEOUT_MS,0L);
 
     CURLcode result = curl_easy_perform(curl);
+    
     std::cout << "request finish \n" << std::flush;
+
     if(result!= CURLE_OK)
         std::cerr << "request failed" << curl_easy_strerror(result) << "\n";
     
@@ -68,12 +78,16 @@ int main(){
         curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE,&statusCode);
         std::cout << "HTTP status: " << statusCode << "\n";
         std::cout << "esponse: " << response << '\n';
+        
         if(statusCode==0){
             json resultJson = json::parse(response);
+            
             double prediction = resultJson["predicted_consumption"];
+            
             std::cout << "predicted consumption" << prediction << " kw\n";
         }
     }
+
     curl_slist_free_all(headers);
     curl_easy_cleanup(curl);
     curl_global_cleanup();
