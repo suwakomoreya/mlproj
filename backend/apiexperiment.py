@@ -8,7 +8,14 @@ app2 = FastAPI(title="predict2",description="predictsesce3")
 artifact = joblib.load("models/electricity_model.joblib")
 model = artifact["model"]
 features = artifact["features"]
-
+class electricityinput(BaseModel):
+    current_power: float
+    previous_hour_power: float
+    same_hour_yesterday: float
+    rolling_mean_24h: float
+    hour: int
+    day_of_week: int
+    month: int
 class electricityinput(BaseModel):
     current_power:float
     previous_hour_power:float
