@@ -53,3 +53,14 @@ my client for cpp isnt interacting with my api and i cant figure out why. the po
 okay i got it to work. i ended up using postfields to pass raw data in a http post. idk why but i had issues regarding requests or something. it was just a shit load of stack ov
 i created a debug portion for my api tho jusdt as a small test. anyways my api works now sooo #amazingnewsforme!!
 gonna start working on a frontend w raylibs 
+
+alright i got a frontend working. (kinda?)
+i need tow ork on input features but im just gonna logs ome shit down here first. and also mods, i actually DO need to write all this down. today theres a lot of storm going on(elk  grove california)
+and i have absolutely zero access to my computer from there and no way in hell are you gonna catch me trying to run terras butt cheeks mobile web version for dev logs
+so im logging my process here so i can retrace and change things as i need it to be. im likely gonna use a different database since theres a nonzero chance i submit this to my ml club sponsors
+back to what i was saying, i basically just copied my cli based program main.cpp and instead of cout, i had it as a textdrawn on raylibs in my applicatrion.
+right now im just working on getting inputs to work cause at the moment its hardcoded input values which is not great when youre trying to predict the next days electricity usage
+im gonna start working on that soon. oh nice hackatime jsut logged 6 hours.
+actually.... i might just have opencode do the raylibs part since its just a bunch of rinse and repeat typing 
+not much of a point on doing that if ive done it like 3 times the past couple weeks... i think ill work on using apis to fetch dates myself though, this projcet is for me to learn and practice machine learning anyways and creating a solid mvp
+OH and one more thing for myself, PLEASE PLEASE PLEAASE work on your c++ compiler me. you NEED to get this running cause there is always complications regarding the compiler.

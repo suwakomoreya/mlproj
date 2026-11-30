@@ -12,7 +12,7 @@ size_t Writecallback(void* contents,size_t size, size_t nmemb, std::string* outp
     return totalSize;
 }
 
-predictionresult getPrediction(){
+predictionresult getPrediction(const predictioninput&input){
     predictionresult result{};
     
     CURL* curl = curl_easy_init();
@@ -22,17 +22,26 @@ predictionresult getPrediction(){
         return result;
     }
 
-    json request;
+    json request = {
+        {"current_power", input.current_power},
+        {"previous_hour_power", input.previous_hour_power},
+        {"same_hour_yesterday", input.same_hour_yesterday},
+        {"rolling_mean_24h", input.rolling_mean_24h},
+        {"hour", input.hour},
+        {"day_of_week", input.day_of_week},
+        {"month",input.month}
+    };
     request["hourly_readings"]={
         0.45, 0.42, 0.39, 0.41, 0.43, 0.50,
         0.62, 0.75, 0.81, 0.78, 0.72, 0.69,
         0.71, 0.73, 0.76, 0.82, 0.91, 1.05,
         1.12, 1.08, 0.95, 0.83, 0.70, 0.58
-    };
+    };/*
     request["same_hour_yesterday"] = 0.65;
     request["hour"] =0;
     request["day_of_week"] =1;
     request["month"] =11;
+    */
     std::string requestBody = request.dump();
     std::string responseBody;
 
