@@ -16,14 +16,6 @@ class electricityinput(BaseModel):
     hour: int
     day_of_week: int
     month: int
-class electricityinput(BaseModel):
-    current_power:float
-    previous_hour_power:float
-    same_hour_yesterday:float
-    rolling_mean_24h:float
-    hour:int
-    day_of_week:int
-    month:int
 
 @app2.get("/")
 def home():
