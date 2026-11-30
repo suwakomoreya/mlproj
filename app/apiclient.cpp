@@ -1,6 +1,7 @@
+#include <curl/curl.h>
 #include <bits/stdc++.h>
 #include <nlohmann/json.hpp>
-#include <curl/curl.h>
+
 #include "apiclient.hpp"
 
 using json = nlohmann::json;
