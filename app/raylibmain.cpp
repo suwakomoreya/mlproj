@@ -2,268 +2,218 @@
 
 #include "apiclient.hpp"
 
-#include <bits/stdc++.h>
+#include <array>
+#include <cmath>
+#include <string>
 
-void drawmenu();
+namespace {
 
+enum class Screen { menu, inputs };
 
-int screenw = GetScreenWidth();
-int screenh = GetScreenHeight();
-
-/*
-feature importance:
-current_power          0.711322
-hour                   0.122226
-rolling_mean_24h       0.049258
-previous_hour_power    0.042638
-same_hour_yesterday    0.031427
-day_of_week            0.023453
-month                  0.019676
-dtype: float64
-(taken from final_eval.py in src)
-*/
-// simple frontend, just that menu and pull predicted data so far. nuthin more.
-enum class screen{
-    menu,
-    features
-};
-struct textbox{
+struct InputField {
+    const char* label;
     Rectangle bounds;
-    std::string text;
+    std::string value;
+    bool decimal;
     bool active = false;
 };
-int main(){
-    InitWindow(600,600,"electriciyt prediction");
+
+bool parseDouble(const InputField& field, double& value) {
+    try {
+        std::size_t used = 0;
+        value = std::stod(field.value, &used);
+        return used == field.value.size() && std::isfinite(value) && value >= 0.0;
+    } catch (...) {
+        return false;
+    }
+}
+
+bool parseInt(const InputField& field, int& value) {
+    try {
+        std::size_t used = 0;
+        value = std::stoi(field.value, &used);
+        return used == field.value.size();
+    } catch (...) {
+        return false;
+    }
+}
+
+bool readInputs(const std::array<InputField, 7>& fields, predictioninput& input,
+                std::string& error) {
+    if (!parseDouble(fields[0], input.current_power) ||
+        !parseDouble(fields[1], input.previous_hour_power) ||
+        !parseDouble(fields[2], input.same_hour_yesterday) ||
+        !parseDouble(fields[3], input.rolling_mean_24h)) {
+        error = "Power values must be non-negative numbers.";
+        return false;
+    }
+    if (!parseInt(fields[4], input.hour) || input.hour < 0 || input.hour > 23) {
+        error = "Hour must be a whole number from 0 to 23.";
+        return false;
+    }
+    if (!parseInt(fields[5], input.day_of_week) || input.day_of_week < 0 || input.day_of_week > 6) {
+        error = "Day of week must be a whole number from 0 to 6 (Monday to Sunday).";
+        return false;
+    }
+    if (!parseInt(fields[6], input.month) || input.month < 1 || input.month > 12) {
+        error = "Month must be a whole number from 1 to 12.";
+        return false;
+    }
+    return true;
+}
+
+void editField(InputField& field) {
+    if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_A)) {
+        field.value.clear();
+    }
+
+    int key = GetCharPressed();
+    while (key > 0) {
+        const bool digit = key >= '0' && key <= '9';
+        const bool decimalPoint = field.decimal && key == '.' && field.value.find('.') == std::string::npos;
+        if (digit || decimalPoint) {
+            field.value.push_back(static_cast<char>(key));
+        }
+        key = GetCharPressed();
+    }
+
+    if (IsKeyPressed(KEY_BACKSPACE) && !field.value.empty()) {
+        field.value.pop_back();
+    }
+}
+
+void drawButton(Rectangle bounds, const char* label, bool hovered) {
+    DrawRectangleRec(bounds, hovered ? DARKGRAY : GRAY);
+    DrawRectangleLinesEx(bounds, 2, WHITE);
+    const int textWidth = MeasureText(label, 20);
+    DrawText(label, static_cast<int>(bounds.x + (bounds.width - textWidth) / 2),
+             static_cast<int>(bounds.y + (bounds.height - 20) / 2), 20, WHITE);
+}
+
+} // namespace
+
+int main() {
+    InitWindow(640, 600, "Electricity Prediction");
     SetExitKey(KEY_TAB);
     SetTargetFPS(30);
-    screen currentscreen = screen::menu;
-    predictioninput input{};
-    input.current_power = 0.65;
-    input.previous_hour_power= 0.62;
-    input.same_hour_yesterday = 0.65;
-    input.rolling_mean_24h = 0.70;
 
-    input.hour =1;
-    input.day_of_week =1;
-    input.month =11;
-    
-    Rectangle button = {100,200,100,100};
-    textbox currentpower = {
-        {100,100,100,50},
-        "CurrentPower",
-        false
-    };
-    textbox previoushourpower = {
-        {100,200,100,50},
-        "PreviousHourPower",
-        false
-    };
-    textbox samehouryesterday = {
-        {100,300,100,50},
-        "SameHourYesterday",
-        false
-    };
-    textbox rollingmean24h = {
-        {100,400,100,50},
-        "RollingMean24H",
-        false
-    };
-    textbox hour={
-        {400,100,100,50},
-        "Hour",
-        false
-    };
-    textbox dayofweek={
-        {400,200,100,50},
-        "DayOfWeek",
-        false
-    };
-    textbox month={
-        {400,300,100,50},
-        "Month",
-        false
-    };
+    Screen currentScreen = Screen::menu;
+    std::array<InputField, 7> fields{{
+        {"Current power (kW)", {32, 112, 260, 42}, "", true},
+        {"Previous hour (kW)", {32, 212, 260, 42}, "", true},
+        {"Same hour yesterday (kW)", {32, 312, 260, 42}, "", true},
+        {"Rolling 24 hour mean (kW)", {32, 412, 260, 42}, "", true},
+        {"Prediction hour (0-23)", {348, 112, 260, 42}, "", false},
+        {"Weekday (Mon=0, Sun=6)", {348, 212, 260, 42}, "", false},
+        {"Month (1-12)", {348, 312, 260, 42}, "", false}
+    }};
 
-    double predictedc=0.0;
-    std::string error;
-    bool errored = false;
-    while(!WindowShouldClose()){
-        Vector2 mouse = GetMousePosition();
-        bool hovered = CheckCollisionPointRec(mouse,button);
+    const Rectangle editButton{80, 260, 220, 60};
+    const Rectangle predictButton{340, 260, 220, 60};
+    const Rectangle backButton{32, 520, 180, 48};
+    const Rectangle formPredictButton{428, 520, 180, 48};
 
-        if(IsKeyPressed(KEY_Q)){
-            if(currentscreen == screen::menu){
-                currentscreen = screen::features;
+    bool hasPrediction = false;
+    double predictedConsumption = 0.0;
+    std::string statusMessage;
+    bool statusIsError = false;
+
+    while (!WindowShouldClose()) {
+        const Vector2 mouse = GetMousePosition();
+        const bool leftClick = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+        predictioninput input{};
+
+        if (currentScreen == Screen::menu) {
+            if (leftClick && CheckCollisionPointRec(mouse, editButton)) {
+                currentScreen = Screen::inputs;
+                statusMessage.clear();
+            } else if (leftClick && CheckCollisionPointRec(mouse, predictButton)) {
+                if (readInputs(fields, input, statusMessage)) {
+                    const predictionresult result = getPrediction(input);
+                    if (result.success) {
+                        predictedConsumption = result.consumption;
+                        hasPrediction = true;
+                        statusMessage = "Prediction complete.";
+                        statusIsError = false;
+                    } else {
+                        statusMessage = result.error;
+                        statusIsError = true;
+                    }
+                } else {
+                    statusIsError = true;
+                }
             }
-            else if(currentscreen == screen::features){
-                currentscreen = screen::menu;
+        } else {
+            if (leftClick) {
+                for (auto& field : fields) {
+                    field.active = CheckCollisionPointRec(mouse, field.bounds);
+                }
+                if (CheckCollisionPointRec(mouse, backButton)) {
+                    currentScreen = Screen::menu;
+                    statusMessage.clear();
+                } else if (CheckCollisionPointRec(mouse, formPredictButton)) {
+                    if (readInputs(fields, input, statusMessage)) {
+                        const predictionresult result = getPrediction(input);
+                        if (result.success) {
+                            predictedConsumption = result.consumption;
+                            hasPrediction = true;
+                            statusMessage = "Prediction complete.";
+                            statusIsError = false;
+                            currentScreen = Screen::menu;
+                        } else {
+                            statusMessage = result.error;
+                            statusIsError = true;
+                        }
+                    } else {
+                        statusIsError = true;
+                    }
+                }
+            }
+            for (auto& field : fields) {
+                if (field.active) {
+                    editField(field);
+                }
             }
         }
 
-
-        if(currentscreen == screen::menu){
-            if(hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
-                predictionresult result = getPrediction(input);
-                if(result.success){
-                    predictedc = result.consumption;
-                    errored=false;
-                }
-                else{
-                    error = result.error;
-                }
-            }
-
-        }
-        if(currentscreen == screen::features){
-            if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
-                currentpower.active = CheckCollisionPointRec(mouse,currentpower.bounds);
-                previoushourpower.active = CheckCollisionPointRec(mouse,previoushourpower.bounds);
-                samehouryesterday.active = CheckCollisionPointRec(mouse,samehouryesterday.bounds);
-                rollingmean24h.active = CheckCollisionPointRec(mouse,rollingmean24h.bounds);
-                hour.active = CheckCollisionPointRec(mouse,hour.bounds);
-                dayofweek.active = CheckCollisionPointRec(mouse,dayofweek.bounds);
-                month.active = CheckCollisionPointRec(mouse, month.bounds);
-            }
-            if(currentpower.active){
-                int key = GetCharPressed();
-                while(key>0){
-                    if(key>=32 && key <= 126){
-                        currentpower.text += static_cast<char>(key);
-                    }
-                    key = GetCharPressed();
-                }
-                if(IsKeyPressed(KEY_BACKSPACE)&& !currentpower.text.empty()){
-                    currentpower.text.pop_back();
-                }
-            }
-            if(previoushourpower.active){
-                int key = GetCharPressed();
-                while(key>0){
-                    if(key>=32&& key<= 126){
-                        previoushourpower.text += static_cast<char>(key);
-
-                    }
-                    key = GetCharPressed();
-                }
-                if(IsKeyPressed(KEY_BACKSPACE)&& !previoushourpower.text.empty()){
-                    previoushourpower.text.pop_back();
-                }
-            }
-            if(samehouryesterday.active){
-                int key = GetCharPressed();
-                while(key>0){
-                    if(key>=32 && key<= 126){
-                        samehouryesterday.text += static_cast<char>(key);
-                    }
-                    key = GetCharPressed();
-                }
-                if(IsKeyPressed(KEY_BACKSPACE)&& !samehouryesterday.text.empty()){
-                    samehouryesterday.text.pop_back();
-                }
-            }
-            if(rollingmean24h.active){
-                int key = GetCharPressed();
-                while(key>0){
-                    if(key>=32 && key<= 126){
-                        rollingmean24h.text += static_cast<char>(key);
-
-                    }
-                    if(IsKeyPressed(KEY_BACKSPACE)&& !rollingmean24h.text.empty()){
-                        rollingmean24h.text.pop_back();
-                    }
-                }
-            }
-
-            // int based
-
-            if(hour.active){
-                int key = GetCharPressed();
-                while(key>0){
-                    if(key>=32 && key<=126){
-                        hour.text += static_cast<char>(key);
-
-                    }
-                    if(IsKeyPressed(KEY_BACKSPACE)&& !hour.text.empty()){
-                        hour.text.pop_back();
-                    }
-                }
-            }
-            if(dayofweek.active){
-                int key = GetCharPressed();
-                while(key>0){
-                    if(key>=32 && key<=126){
-                        dayofweek.text += static_cast<char>(key);
-                    }
-                    if(IsKeyPressed(KEY_BACKSPACE)&& !dayofweek.text.empty()){
-                        dayofweek.text.pop_back();
-                    }
-                }
-            }
-            if(month.active){
-                int key = GetCharPressed();
-                while(key>0){
-                    if(key>=32 && key<= 126){
-                        month.text += static_cast<char>(key);
-                    }
-                    if(IsKeyPressed(KEY_BACKSPACE)&& !month.text.empty()){
-                        month.text.pop_back();
-                    }
-                }
-            }
-            
-        }
-    
-        
         BeginDrawing();
         ClearBackground(BLACK);
 
-        if(currentscreen == screen::menu){
-            DrawText("Electricity Prediction Application", 100,20,25,WHITE);
-            DrawRectangleRec(button,hovered ? DARKGRAY : GRAY);
-            if(errored == false){
-                DrawText(std::to_string(predictedc).c_str(),100,50,25,WHITE);
+        if (currentScreen == Screen::menu) {
+            DrawText("Electricity Prediction", 32, 60, 32, RAYWHITE);
+            if (hasPrediction) {
+                const std::string result = "Next hour average power: " +
+                    std::to_string(predictedConsumption) + " kW";
+                DrawText(result.c_str(), 32, 150, 24, RAYWHITE);
+            } else {
+                DrawText("Enter your recent readings and the prediction time.", 32, 150, 20, LIGHTGRAY);
             }
-            else if(errored == true){
-                DrawText(error.c_str(),100,20,25,WHITE);
+            drawButton(editButton, "Edit inputs", CheckCollisionPointRec(mouse, editButton));
+            drawButton(predictButton, "Predict", CheckCollisionPointRec(mouse, predictButton));
+            if (!statusMessage.empty()) {
+                DrawText(statusMessage.c_str(), 32, 370, 18, statusIsError ? RED : GREEN);
             }
-        } //menu
-        if(currentscreen == screen::features){
-            DrawText("Input",100,20,25,WHITE);
-
-            //CURRENTPOWER
-            DrawRectangleRec(currentpower.bounds,WHITE);
-            DrawRectangleLinesEx(currentpower.bounds,2,currentpower.active ? BLUE : GRAY);
-            DrawText(currentpower.text.c_str(),currentpower.bounds.x+10,currentpower.bounds.y+15,20,BLACK);
-
-            //PREVIOUSHOURPOWER
-            DrawRectangleRec(previoushourpower.bounds,WHITE);
-            DrawRectangleLinesEx(previoushourpower.bounds,2,previoushourpower.active ? BLUE : GRAY);
-            DrawText(previoushourpower.text.c_str(),previoushourpower.bounds.x+10,previoushourpower.bounds.y+15,20,BLACK);
-
-            //SAMEHOURYESTERDAY
-            DrawRectangleRec(samehouryesterday.bounds,WHITE);
-            DrawRectangleLinesEx(samehouryesterday.bounds, 2, samehouryesterday.active ? BLUE : GRAY);
-            DrawText(samehouryesterday.text.c_str(),samehouryesterday.bounds.x+10,samehouryesterday.bounds.y+15,20,BLACK);
-            //ROLLINGMEAN24H
-            DrawRectangleRec(rollingmean24h.bounds,WHITE);
-            DrawRectangleLinesEx(rollingmean24h.bounds,2,rollingmean24h.active? BLUE:GRAY);
-            DrawText(rollingmean24h.text.c_str(),rollingmean24h.bounds.x+10,rollingmean24h.bounds.y+15,20,BLACK);
-            //HOUR
-            DrawRectangleRec(hour.bounds,WHITE);
-            DrawRectangleLinesEx(hour.bounds,2,hour.active? BLUE:GRAY);
-            DrawText(hour.text.c_str(),hour.bounds.x+10,hour.bounds.y+15,20,BLACK);
-            // DAYOFWEEK
-            DrawRectangleRec(dayofweek.bounds,WHITE);
-            DrawRectangleLinesEx(dayofweek.bounds,2,dayofweek.active? BLUE:GRAY);
-            DrawText(dayofweek.text.c_str(),dayofweek.bounds.x+10,dayofweek.bounds.y+15,20,BLACK);
-            // MONTH
-            DrawRectangleRec(month.bounds,WHITE);
-            DrawRectangleLinesEx(month.bounds,2,month.active?BLUE:GRAY);
-            DrawText(month.text.c_str(),month.bounds.x+10,month.bounds.y+15,20,BLACK);
-
+        } else {
+            DrawText("Prediction inputs", 32, 28, 30, RAYWHITE);
+            for (auto& field : fields) {
+                DrawText(field.label, static_cast<int>(field.bounds.x),
+                         static_cast<int>(field.bounds.y - 26), 18, LIGHTGRAY);
+                DrawRectangleRec(field.bounds, RAYWHITE);
+                DrawRectangleLinesEx(field.bounds, 2, field.active ? SKYBLUE : GRAY);
+                DrawText(field.value.c_str(), static_cast<int>(field.bounds.x + 10),
+                         static_cast<int>(field.bounds.y + 10), 20, BLACK);
+            }
+            DrawText("Power values are average kW. Weekday uses Monday = 0.", 32, 480, 16, LIGHTGRAY);
+            if (!statusMessage.empty()) {
+                DrawText(statusMessage.c_str(), 32, 500, 16, statusIsError ? RED : GREEN);
+            }
+            drawButton(backButton, "Back", CheckCollisionPointRec(mouse, backButton));
+            drawButton(formPredictButton, "Predict", CheckCollisionPointRec(mouse, formPredictButton));
         }
+
         EndDrawing();
     }
-    CloseWindow(); 
+
+    CloseWindow();
     return 0;
 }

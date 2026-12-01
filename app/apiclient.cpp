@@ -14,11 +14,19 @@ size_t Writecallback(void* contents,size_t size, size_t nmemb, std::string* outp
 
 predictionresult getPrediction(const predictioninput&input){
     predictionresult result{};
+
+    CURLcode globalResult = curl_global_init(CURL_GLOBAL_DEFAULT);
+    if (globalResult != CURLE_OK) {
+        result.success = false;
+        result.error = "curl failed to initialize";
+        return result;
+    }
     
     CURL* curl = curl_easy_init();
     if(curl == nullptr){
         result.success = false;
         result.error = "curl failed to init";
+        curl_global_cleanup();
         return result;
     }
 
@@ -31,17 +39,6 @@ predictionresult getPrediction(const predictioninput&input){
         {"day_of_week", input.day_of_week},
         {"month",input.month}
     };
-    request["hourly_readings"]={
-        0.45, 0.42, 0.39, 0.41, 0.43, 0.50,
-        0.62, 0.75, 0.81, 0.78, 0.72, 0.69,
-        0.71, 0.73, 0.76, 0.82, 0.91, 1.05,
-        1.12, 1.08, 0.95, 0.83, 0.70, 0.58
-    };/*
-    request["same_hour_yesterday"] = 0.65;
-    request["hour"] =0;
-    request["day_of_week"] =1;
-    request["month"] =11;
-    */
     std::string requestBody = request.dump();
     std::string responseBody;
 
@@ -52,6 +49,8 @@ predictionresult getPrediction(const predictioninput&input){
     curl_easy_setopt(curl, CURLOPT_POST, 1L);
     curl_easy_setopt(curl, CURLOPT_POSTFIELDS, requestBody.c_str());
     curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 5L);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);
 
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, Writecallback);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &responseBody);
@@ -61,6 +60,7 @@ predictionresult getPrediction(const predictioninput&input){
     curl_easy_getinfo(curl,CURLINFO_RESPONSE_CODE, &statusCode);
     curl_slist_free_all(headers);
     curl_easy_cleanup(curl);
+    curl_global_cleanup();
 
     if(curlresult != CURLE_OK){
         result.success = false;

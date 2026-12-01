@@ -24,15 +24,12 @@ int main(){
     }
     json request;
 
-    request["hourly_readings"] = {
-        1.8, 2.1, 2.3, 2.0, 1.9, 2.4,
-        2.2, 2.5, 2.7, 2.1, 1.9, 2.0,
-        2.3, 2.4, 2.2, 2.6, 2.8, 2.5,
-        2.1, 2.0, 1.8, 2.2, 2.4, 2.3
-    };
+    request["current_power"] = 1.8;
+    request["previous_hour_power"] = 2.1;
     request["same_hour_yesterday"] = 2.1;
+    request["rolling_mean_24h"] = 2.3;
     request["hour"] = 18;
-    request["day_of_week"]=2;
+    request["day_of_week"] = 2;
     request["month"] = 11;
     
     std::string requestBody = request.dump();
@@ -79,7 +76,7 @@ int main(){
         std::cout << "HTTP status: " << statusCode << "\n";
         std::cout << "esponse: " << response << '\n';
         
-        if(statusCode==0){
+        if(statusCode==200){
             json resultJson = json::parse(response);
             
             double prediction = resultJson["predicted_consumption"];
