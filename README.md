@@ -1,46 +1,41 @@
-# electricity consumption prediction
-regression based electricity consumption application using supervised learning
-## stack
-numpy for calculating
-pandas data processing
-matplotlib visualization
-scikit ml
-joblib - model loading
-nlohman json data parsing
+# Electricity consumption prediction
 
-## predicting
-average kw consumption of a household in the next hour using ucis data
-# tutorial
+A Qt desktop application for predicting a household's average power use during the next hour. The prediction model is served by the Python API.
 
-here's what to put in each box. the power numbers are in kW, and the prediction is for the average power in the next hour.
+## Stack
 
-## what the boxes mean
+- Qt 6 Widgets and Network for the Windows desktop application
+- FastAPI, pandas, scikit-learn, and joblib for the prediction API
 
-| box | what it means | format |
+## Run the application
+
+1. From the project folder, start the API: `python -m uvicorn backend.api:app --reload`.
+2. In VS Code, run **Terminal → Run Build Task** to build the Qt app. The executable is created at `build/electricity_app.exe`.
+3. Run `build\electricity_app.exe`.
+
+The build task uses the Qt 6.12.0 MinGW installation at `C:\Qt\6.12.0\mingw_64`, CMake, Ninja, and the Qt MinGW 13.1 compiler configured in `.vscode/tasks.json`.
+
+## Input guide
+
+The power numbers are in kW, and the prediction is for average power in the next hour.
+
+| Input | Meaning | Format |
 | --- | --- | --- |
-| current power | average power in the current hour | non-negative number, like `0.65`. decimals are fine; whole numbers work too. |
-| previous hour | average power in the hour before that | non-negative number; decimals are fine. |
-| same hour yesterday | average power at the same time yesterday | non-negative number; decimals are fine. |
-| rolling 24 hour mean | average of the 24 hours before the current hour. leave the current hour out. | non-negative number; decimals are fine. |
-| prediction hour | hour you're predicting, in 24-hour time | whole number from `0` to `23`. 4 PM is `16`; midnight is `0`. |
-| weekday | day of the week for the hour you're predicting | whole number: monday `0`, tuesday `1`, wednesday `2`, thursday `3`, friday `4`, saturday `5`, sunday `6`. |
-| month | month for the hour you're predicting | whole number from `1` to `12`. january is `1`; december is `12`. |
+| Current power | Average power in the current hour | Non-negative number, such as `0.65` |
+| Previous hour | Average power in the hour before that | Non-negative number |
+| Same hour yesterday | Average power at the same time yesterday | Non-negative number |
+| Rolling 24 hour mean | Average of the 24 hours before the current hour; leave the current hour out | Non-negative number |
+| Prediction hour | Hour being predicted, in 24-hour time | Whole number from `0` to `23` |
+| Weekday | Day of the week for the hour being predicted | Monday `0` through Sunday `6` |
+| Month | Month for the hour being predicted | Whole number from `1` to `12` |
 
-the calendar boxes are for the hour being predicted. for example, if the current reading is monday at 3 PM, the prediction hour is `16` and the weekday is `0`. if the next hour crosses midnight or into a new month, use the new day or month.
+The calendar inputs describe the hour being predicted. For example, if the current reading is Monday at 3 PM, the prediction hour is `16` and the weekday is `0`. If the next hour crosses midnight or into a new month, use the new day or month.
 
-## using the app
+Power inputs accept non-negative decimal values. Calendar inputs accept whole numbers in the listed ranges. Choose **Edit inputs**, fill in all seven values, then choose **Predict**. The app checks the values and shows an error if the API is unavailable or returns an invalid response.
 
-1. from the project folder, start the API with `python -m uvicorn backend.api:app --reload`.
-2. open `app\electricity_app.exe`.
-3. click **Edit inputs**, then click a box and type a value.
-4. use a period for decimals (`1.25`). don't add `kW`, commas, or quotes.
-5. click **Predict**.
+## API example
 
-the power boxes allow decimals. the calendar boxes only take whole numbers. use **Ctrl+A** to clear a box, or **Backspace** to remove the last character. if something is missing or out of range, the app will show an error.
-
-## api example
-
-the `/predict` endpoint expects these exact field names. enter numbers without quotes:
+The `/predict` endpoint expects these field names:
 
 ```json
 {
@@ -54,11 +49,4 @@ the `/predict` endpoint expects these exact field names. enter numbers without q
 }
 ```
 
-the response includes `predicted_consumption`, in kW.
-how to build and run
-In VS Code, open the project folder and run Terminal → Run Build Task to compile the Raylib app. It will create app/electricity_app.exe.
-
-Start the API from the project folder:
-python -m uvicorn backend.api:app --reload
-Then, in another terminal or from File Explorer, run:
-.\app\electricity_app.exe
+The response includes `predicted_consumption`, in kW.
